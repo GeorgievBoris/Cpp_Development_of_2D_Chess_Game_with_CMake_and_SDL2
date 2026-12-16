@@ -32,6 +32,7 @@ public:
     void startGameBoardAnim(const int32_t playerId);
     void activateGameEndAnims(int32_t playerId,GameEndType gameEndType,WidgetFlip flipType);
     void restart();
+    void resume(const int32_t currPlayer);
 
 private:
     GameBoardAnimator _gameBoardAnimator;

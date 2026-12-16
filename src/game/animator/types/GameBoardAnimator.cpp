@@ -68,19 +68,30 @@ bool GameBoardAnimator::isActive() const{
 // GameBoardAnimator::restart() method is added by me
 void GameBoardAnimator::restart(){
     _targetFlipType=WidgetFlip::NONE;
-    _targetRotation=0;
+    _targetRotation=FULL_ROTATION;
     _currRotation=0;
-    _gameFbo->setRotationAngle(_currRotation);
+    _gameProxy->setWidgetFlip(_targetFlipType);
+    _gameFbo->setRotationAngle(_targetRotation);
     _isActive=false;
-    // about " _gameProxy->setWidgetFlip(_targetFlipType) "
-    // perhaps no point to call this method , because when ::restart() is performed either 1) new chessPieces are created...
-    // ... or 2) the "old" chessPieces have not changed at all
-
-    // _gameProxy->setWidgetFlip(_targetFlipType); 
 }
 
-int32_t GameBoardAnimator::getTargetRotation()const{ // // this method is NOT added by Zhivko !
+int32_t GameBoardAnimator::getTargetRotation()const{ // this method is NOT added by Zhivko !
     return _targetRotation;
+}
+
+void GameBoardAnimator::resume(const int32_t currPlayer){ // this method is NOT added by Zhivko !
+    if(Defines::WHITE_PLAYER_ID==currPlayer){
+        _targetRotation=FULL_ROTATION;
+        _targetFlipType=WidgetFlip::NONE;
+        _currRotation=0;
+    } else {
+        _targetRotation=FULL_ROTATION/2;
+        _targetFlipType=WidgetFlip::HORIZONTAL_AND_VERTICAL;
+        _currRotation=_targetRotation;
+    }
+    _gameProxy->setWidgetFlip(_targetFlipType);
+    _gameFbo->setRotationAngle(_targetRotation);
+    _isActive=false;
 }
 
 void GameBoardAnimator::onTimeout(int32_t timerId){

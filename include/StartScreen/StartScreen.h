@@ -19,8 +19,11 @@ class InputEvent;
 class StartScreen : public TimerClient{
 public:
     int32_t init(const StartScreenCfg& cfg, const std::function<void()>& hideGameCallBack,
-                                            const std::function<void()>& startGameCallBack,
-                                            const std::function<void()>& startPlayersTimerCallBack);
+                                            const std::function<void()>& restartGameCallBack,
+                                            const std::function<void()>& startPlayersTimerCallBack,
+                                            const std::function<void(std::string)>& loadSavedGameCallBack,
+                                            const std::function<void()>& resumeGameCallBack);
+
     void deinit();
     void draw() const;
     void handleEvent(const InputEvent& e);
@@ -35,19 +38,24 @@ private:
     void setShouldExit(bool shouldExit=true);
     void onTimeout(int32_t timerId) final; // put it private here, because it is PUBLIC in the BaseClass
     void changeOpacity(int32_t opacity);
+    void getUserInput();
     // void getOpacity();
 
     enum InternalDefines{
-        BUTTONS_COUNT=2,
+        BUTTONS_COUNT=4,
         BACKGROUND_COUNT=1,
         TOTAL_ENTITIES_COUNT=BUTTONS_COUNT+BACKGROUND_COUNT
     };
 
-    std::function<void()> _hideGameCallBack;
-    std::function<void()> _startGameCallBack;
-    std::function<void()> _startPlayersTimerCallBack;
+    std::function<void()> _hideGameClb;
+    std::function<void()> _restartGameClb;
+    std::function<void()> _startPlayersTimerClb;
+    std::function<void(std::string)> _loadSavedGameClb;
+    std::function<void()> _resumeGameClb;
+    std::string _fileNameSavedGame; // check if "char *" is the best C-style way
 
     bool _shouldExit=false;
+    bool _isGameAlreadyStarted=false;
 
     Image _background;
     StartScreenButton _screenBtns[BUTTONS_COUNT];

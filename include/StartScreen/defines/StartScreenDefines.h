@@ -13,16 +13,20 @@
 namespace startScreenDefines{
 
 enum InternalDefines{
-    EXIT_BUTTON,
     START_GAME_BUTTON,
+    CONTINUE_GAME_BUTTON,
+    CONTINUE_SAVED_GAME_BUTTON,
+    EXIT_BUTTON,
     BUTTONS_COUNT
 };
 
 } // end of startScreenDefines
 
 enum class StartScreenButtonsType{
-    EXIT,
     START_CHESS,
+    CONTINUE_CHESS,
+    CONTINUE_SAVED_CHESS,
+    EXIT,
     UNKNOWN
 };
 

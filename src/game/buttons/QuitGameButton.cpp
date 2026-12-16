@@ -37,8 +37,9 @@ void QuitGameButton::handleEvent(const InputEvent& e){
     }
 }
 
-void QuitGameButton::restart(){
+void QuitGameButton::show(){
     ButtonBase::unlockInput();
+    Widget::show();
 }
 
 // void QuitGameButton::drawOnFbo(Fbo& fbo) const{

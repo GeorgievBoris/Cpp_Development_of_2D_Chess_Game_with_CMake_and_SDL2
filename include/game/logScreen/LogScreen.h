@@ -10,6 +10,7 @@
 #include <utility>
 #include <functional>
 #include <iosfwd>
+#include <fstream>
 // Third-party headers
 // Own headers
 #include "manager_utils/drawing/Text.h"
@@ -24,7 +25,8 @@ class InputEvent;
 
 class LogScreen {
 public:
-    int32_t init(PieceHandlerProxy* pieceHandlerProxy, GameProxy* gameProxy, const int32_t fontId,int32_t rsrcId,std::function<void(std::ofstream&)>& funcClb);
+    int32_t init(PieceHandlerProxy* pieceHandlerProxy, GameProxy* gameProxy,
+                    const int32_t fontId,int32_t rsrcId,std::function<void(std::ofstream&)>& funcClb,std::function<void(std::ifstream&)>& resumeLogClb);
     void deinit();
     void draw() const;
     void update(int32_t playerId);
@@ -32,6 +34,7 @@ public:
     void handleEvent(const InputEvent& e);
 private:
     void savePiecesState(std::ofstream& outputFile) const;
+    void loadPiecesState(std::ifstream& inputFile);
     Text _logScreenNote;
     std::pair<Text,Text> _logScreenTitle;
     Image _logScreenBckg;
@@ -44,5 +47,5 @@ private:
     static size_t _counter;
     static size_t _counterMissedWhitesTurns;
     static size_t _counterMissedBlacksTurns;
-    bool _isLogScreenVisible=true;
+    bool _isLogScreenVisible=false;
 };

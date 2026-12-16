@@ -6,6 +6,7 @@
 #include <iostream>
 #include <fstream>
 #include <functional>
+#include <sstream>
 // Third-party headers
 // Own headers
 #include "utils/drawing/Color.h"
@@ -19,7 +20,8 @@ size_t LogScreen::_counter{};
 size_t LogScreen::_counterMissedWhitesTurns{};
 size_t LogScreen::_counterMissedBlacksTurns{};
 
-int32_t LogScreen::init(PieceHandlerProxy* pieceHandlerProxy,GameProxy* gameProxy, const int32_t fontId,int32_t rsrcId,std::function<void(std::ofstream&)>& funcClb){
+int32_t LogScreen::init(PieceHandlerProxy* pieceHandlerProxy,GameProxy* gameProxy, const int32_t fontId,
+                    int32_t rsrcId,std::function<void(std::ofstream&)>& funcClb,std::function<void(std::ifstream&)>& resumeLogClb){
     if(INVALID_RSRC_ID==fontId){
         std::cerr<<"Error, received invalid fondId\n";
         return EXIT_FAILURE;
@@ -37,7 +39,6 @@ int32_t LogScreen::init(PieceHandlerProxy* pieceHandlerProxy,GameProxy* gameProx
     _pieceHandlerProxy=pieceHandlerProxy;
     _gameProxy=gameProxy;
     _fontId=fontId;
-    _isLogScreenVisible=true;
 
     // const Point bckgAbsPos(0,90);
     const Point titleAbsPos(10,10);
@@ -46,10 +47,13 @@ int32_t LogScreen::init(PieceHandlerProxy* pieceHandlerProxy,GameProxy* gameProx
     _logScreenBckg.create(rsrcId,Point::ZERO);
     _separator.create(" ",fontId,Colors::RED,titleAbsPos);
     _logScreenNote.create("Press 'L' to show log screen",_fontId,Colors::RED,{1025,80});
-    _logScreenNote.hide();
+    _logScreenNote.show();
+    _gameProxy->showLogFbo(_isLogScreenVisible);
 
     funcClb=[&](std::ofstream& outputFile){LogScreen::savePiecesState(outputFile);};
     // funcClb=std::bind(&LogScreen::savePiecesState,this,std::placeholders::_1);
+    resumeLogClb=[&](std::ifstream& inputFile){LogScreen::loadPiecesState(inputFile);};
+    
 
     return EXIT_SUCCESS;
 }
@@ -60,10 +64,12 @@ void LogScreen::deinit(){
         return;
     }
     _movedPieces.clear();
-    _isLogScreenVisible=true;
+    _isLogScreenVisible=false;
     _gameProxy->showLogFbo(_isLogScreenVisible);
-    _logScreenNote.hide();
+    _logScreenNote.show();
     _counter=0;
+    _counterMissedWhitesTurns=0;
+    _counterMissedBlacksTurns=0;
 }
 
 void LogScreen::draw() const{
@@ -195,7 +201,9 @@ void LogScreen::handleEvent(const InputEvent& e){
 
 void LogScreen::savePiecesState(std::ofstream& outputFile) const{
     outputFile<<'\n';
-    outputFile<<_counterMissedWhitesTurns<<' '<<_counterMissedBlacksTurns<<' '<<_counter;
+    outputFile<<"White pieces missed moves: "<<_counterMissedWhitesTurns<<'\n';
+    outputFile<<"Black pieces missed moves: "<<_counterMissedBlacksTurns<<'\n';
+    // outputFile<<"All made moves: "<<_counter;
     std::list<Text>::const_iterator const iterBegin=_movedPieces.cbegin();
     std::list<Text>::const_iterator iter=_movedPieces.cend();
     while(true){
@@ -204,10 +212,60 @@ void LogScreen::savePiecesState(std::ofstream& outputFile) const{
         const Color& textColor=textMovedPiece.getTextColor();
         outputFile<<'\n'<<textMovedPiece.getTextContent()<<','<<' ';
         Colors::BLACK==textColor ? outputFile<<'b' : outputFile<<'w';
+        outputFile<<", "<<textMovedPiece.getPosition().x<<", "<<textMovedPiece.getPosition().y;
         if(iterBegin==iter){
             break;
         }
     }
     outputFile.close();
     return;
+}
+
+void LogScreen::loadPiecesState(std::ifstream& inputFile){
+    LogScreen::deinit();
+
+    std::string line;
+    while(getline(inputFile,line)){
+        if(line.empty()){
+            continue;
+        }
+
+        if(std::string::npos!=line.find("missed moves")){
+            const char charArr=line.back();
+            const char* charArrPtr=&charArr;
+            'W'==line.front() ? _counterMissedWhitesTurns=std::atoi(charArrPtr) : _counterMissedBlacksTurns=std::atoi(charArrPtr);
+            continue;
+        }
+
+    
+        if(_movedPieces.empty()){
+            std::istringstream istrTemp(line);
+            std::string numMovesStr;
+            getline(istrTemp,numMovesStr,'.');
+            _counter=std::atoi(numMovesStr.c_str());
+        }
+
+        std::istringstream istr(line);
+        std::string textStr;
+        getline(istr,textStr,',');
+
+        char charrPlayerId;
+        (istr>>std::ws)>>charrPlayerId;
+        
+        Color color=Colors::WHITE;
+        if('b'==charrPlayerId){
+            color=Colors::BLACK;
+        }
+
+        istr.ignore(1,',');
+        Point textPos=Point::ZERO;
+
+        (istr>>std::ws)>>textPos.x;
+        istr.ignore(1,',');
+        (istr>>std::ws)>>textPos.y;
+        
+        _movedPieces.emplace_front();
+        _movedPieces.front().create(textStr,_fontId,color,textPos);
+
+    }
 }

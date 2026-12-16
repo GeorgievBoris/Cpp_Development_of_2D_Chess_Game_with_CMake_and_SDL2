@@ -29,6 +29,7 @@ private:
                                             const BoardPos& kingBoardPos, const bool isAnotherPieceGetMoveTilesCalled) const; // "BoardPos& kingBoardPos" is NOT added by Zhivko
     std::vector<TileData> getBlackMoveTiles(const std::array<ChessPiece::PlayerPieces, Defines::PLAYERS_COUNT>& activePieces,
                                             const BoardPos& kingBoardPos, const bool isAnotherPieceGetMoveTilesCalled) const; // "BoardPos& kingBoardPos" is NOT added by Zhivko
+    void deinit() final; // Pawn::deinit() is NOT added by Zhivko
     std::unordered_map<Defines::Directions,MoveDirection> getWhiteBoardMoves() const;
     std::unordered_map<Defines::Directions,MoveDirection> getBlackBoardMoves() const;
     GameProxy* _gameProxy=nullptr;;

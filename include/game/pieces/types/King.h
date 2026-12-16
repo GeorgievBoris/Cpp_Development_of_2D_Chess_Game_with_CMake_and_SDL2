@@ -31,8 +31,11 @@ public:
     bool isInCheck() const;
     void setIsInCheck(bool isInCheck);
     void setWhenFirstMoveIsMade();
+    void setIsMoved(bool isMoved);
+    void setIsCastlePossible(bool isCastlePossible);
 private:
     bool isDeadPosition(const std::array<ChessPiece::PlayerPieces,Defines::PLAYERS_COUNT>& activePlayers, int32_t& idx) final;
+    void deinit() final;
     std::vector<MoveDirection> getBoardMoves() const;
     bool isCastlePossible(const std::array<ChessPiece::PlayerPieces,Defines::PLAYERS_COUNT>& activePlayers, const BoardPos& rookBoardPos) const;
     void clearBoardPosVec();

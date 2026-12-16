@@ -8,10 +8,11 @@
 // Own headers
 #include "manager_utils/time/TimerClient.h" // NOT added by Zhivko
 #include "manager_utils/drawing/Text.h" // NOT added by Zhivko
+#include "game/proxies/GameLogicProxy.h" // NOT added by Zhivko
 // Forward Declarations
 class PieceHandlerProxy;
 
-class GameLogic : public TimerClient { // inheritance is added by me
+class GameLogic : public TimerClient, public GameLogicProxy { // inheritances are NOT added by Zhivko
 public:
     GameLogic();
     int32_t init(PieceHandlerProxy* pieceHandlerProxy,int32_t playerTurnCapTimerId, int32_t playerTurnCapTextTimerId, 
@@ -27,6 +28,7 @@ public:
     bool isTimerActive() const; // GameLogic::isTimerOn() method is NOT added by Zhivko
 private:
     void onTimeout(int32_t timerId) final; // GameLogic::onTimeout() method is NOT added by Zhivko
+    void updateTurnCapTimer(const int64_t time) final; //GameLogic::updateTimer method is NOT added by Zhivko
     int32_t setInternals() const; // GameLogic::setInternals() method is NOT added by Zhivko
 
     int32_t _activePlayer;

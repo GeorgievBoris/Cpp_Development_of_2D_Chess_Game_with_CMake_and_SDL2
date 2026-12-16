@@ -47,6 +47,7 @@ public:
     virtual void setIsTaken(bool isTaken); // ChessPiece::setIsTaken() is NOT added by Zhivko
     virtual bool getIsTaken() const; // ChessPiece::getIsTaken() is NOT added by Zhivko
     virtual bool isDeadPosition(const std::array<ChessPiece::PlayerPieces, Defines::PLAYERS_COUNT>& activePlayers, int32_t& idx)=0; // NOT added by Zhivko
+    virtual void deinit()=0; // ChessPiece::deinit() is NOT added by Zhivko
 
     bool containsEvent(const InputEvent& e) const;
     BoardPos getBoardPos() const;

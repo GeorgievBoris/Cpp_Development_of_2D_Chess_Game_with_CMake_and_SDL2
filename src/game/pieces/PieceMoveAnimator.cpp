@@ -50,6 +50,7 @@ int32_t PieceMoveAnimator::init(GameProxy* gameProxy, int32_t whitePiecesHalvesR
     _collisionIdxPtr=&collisionIdx;
     _whitePiecesHalvesRsrcId=whitePiecesHalvesRsrcId;
     _blackPiecesHalvesRsrcId=blackPiecesHalvesRsrcId;
+
     return EXIT_SUCCESS;
 }
 
@@ -471,7 +472,7 @@ Point PieceMoveAnimator::findAbsPosOfTakenPiece(const ChessPiece::PlayerPieces& 
             }
         }
         const int32_t xPos2=xPosLimit;
-        const int32_t yPos2=counter*_tileSize;          
+        const int32_t yPos2=_firstTilePosY+(counter-1)*_tileSize;           
         return Point(xPos2,yPos2);
     }
 
@@ -490,7 +491,7 @@ Point PieceMoveAnimator::findAbsPosOfTakenPiece(const ChessPiece::PlayerPieces& 
             --counter;
         }
     }
-    const int32_t xPos2=_firstTilePosX+_BOARD_SIZE*_tileSize;
+    const int32_t xPos2=xPosLimit;
     const int32_t yPos2=_firstTilePosY+(_BOARD_SIZE-counter)*_tileSize;
     return Point(xPos2,yPos2);
 }

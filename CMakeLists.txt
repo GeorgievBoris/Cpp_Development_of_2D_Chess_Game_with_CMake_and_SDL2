@@ -62,6 +62,7 @@ add_executable(${PROJECT_NAME}
                 ${_INC_DIR}/game/animator/types/GameEndAnimator.h
                 ${_INC_DIR}/game/logScreen/LogScreen.h
                 ${_INC_DIR}/game/buttons/SaveGameButton.h
+                ${_INC_DIR}/game/proxies/GameLogicProxy.h
 
                 ${_SRC_DIR}/engine/Engine.cpp
                 ${_SRC_DIR}/engine/EngineCfgLoader.cpp

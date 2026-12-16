@@ -14,14 +14,13 @@ void ButtonBase::draw() const{
 
 void ButtonBase::lockInput(){
     _isInputUnlocked=false;
-    // Image::setFrame(DISABLED); // Original code used by Zhivko!
-    Image::setFrame(UNCLICKED); // added by me, NOT by Zhivko !
+    // Image::setFrame(CLICKED);
 }
 
 void ButtonBase::unlockInput(){
     _isInputUnlocked=true;
-    // Image::setFrame(UNCLICKED); // Original code used by Zhivko!
-    Image::setFrame(UNCLICKED); // added by me, NOT by Zhivko !
+    // Image::setFrame(UNCLICKED);
+    
 }
 
 void ButtonBase::destroy(){

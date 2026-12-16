@@ -102,3 +102,8 @@ bool Queen::isDeadPosition([[maybe_unused]]const std::array<ChessPiece::PlayerPi
     // if a Queen piece is on the chess board, a dead position situation is not possible
     return false;
 }
+
+void Queen::deinit(){
+    _isTaken=false;
+    _isFncGetMoveTilesCalled=false;
+}

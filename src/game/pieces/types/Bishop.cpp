@@ -130,3 +130,8 @@ bool Bishop::isDeadPosition(const std::array<ChessPiece::PlayerPieces,Defines::P
     Bishop::clearVecBoardPos();
     return false; 
 }
+
+void Bishop::deinit(){
+    _isTaken=false;
+    _isFncGetMoveTilesCalled=false;
+}

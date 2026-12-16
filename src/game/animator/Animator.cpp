@@ -53,3 +53,7 @@ void Animator::restart(){
     _gameBoardAnimator.restart();
     _gameEndAnimator.restart();
 }
+
+void Animator::resume(const int32_t currPlayer){
+    _gameBoardAnimator.resume(currPlayer);
+}

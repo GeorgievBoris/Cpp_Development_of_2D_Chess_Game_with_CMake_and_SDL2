@@ -28,6 +28,7 @@ void TimerMgr::process(){
         TimerData& timerData=it->second;
 
         timerData.remaining-=msElapsed;
+    
         if(0>timerData.remaining){
             onTimerTimeout(timerId,timerData);
         }
@@ -73,6 +74,16 @@ void TimerMgr::calculateTimerRemainingTime(int32_t timerId, int64_t& remainingTi
         return;
     }
     remainingTime=mapIt->second.remaining;
+}
+
+void TimerMgr::updateTimer(const int32_t timerId, const int64_t time){ // TimerMgr::updateTimer() is NOT added by Zhivko
+    std::map<int32_t,TimerData>::iterator mapIt=_timerMap.find(timerId);
+    if(_timerMap.end()==mapIt){
+        std::cerr<<"Timer with timerId: "<<timerId<<" not found for an update\n";
+        return;
+    }
+    TimerData& data=mapIt->second;
+    data.remaining+=time;
 }
 
 void TimerMgr::removeTimersInternal(){

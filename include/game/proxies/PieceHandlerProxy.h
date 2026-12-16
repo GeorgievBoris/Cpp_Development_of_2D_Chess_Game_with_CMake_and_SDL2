@@ -4,7 +4,7 @@
 // C system headers
 // C++ system headers
 #include <utility>
-#include <fstream>
+#include <iosfwd>
 // Third-party headers
 // Own headers
 #include "game/pieces/types/ChessPiece.h"

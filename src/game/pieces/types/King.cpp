@@ -260,6 +260,14 @@ bool King::isDeadPosition(const std::array<ChessPiece::PlayerPieces,Defines::PLA
     return false;
 }
 
+void King::deinit(){
+    _isTaken=false;
+    _isInCheck=false;
+    _isCastlePossible=false;
+    _isMoved=false;
+    _isFncGetMoveTilesCalled=false;
+}
+
 void King::setIsInCheck(bool isInCheck){
     _isInCheck=isInCheck;
 }
@@ -271,4 +279,11 @@ void King::setWhenFirstMoveIsMade() {
     Defines::WHITE_PLAYER_ID==_playerId ?
     _isMoved=_boardPos!=BoardPos(Defines::WHITE_PLAYER_START_PAWN_ROW+1,Defines::KING_STARTING_COLUMN_POSITION) :
     _isMoved=_boardPos!=BoardPos(Defines::BLACK_PLAYER_START_PAWN_ROW-1,Defines::KING_STARTING_COLUMN_POSITION);   
+}
+
+void King::setIsMoved(bool isMoved){
+    _isMoved=isMoved;
+}
+void King::setIsCastlePossible(bool isCastlePossible){
+    _isCastlePossible=isCastlePossible;
 }

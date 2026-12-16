@@ -39,3 +39,10 @@ bool TimerClient::isActiveTimerId(int32_t timerId) const {
 
     return gTimerMgr->isActiveTimerId(timerId);
 }
+
+void TimerClient::updateTimer(const int32_t timerId,const int64_t time){ // NOT added by Zhivko
+    if(!gTimerMgr){
+        return;
+    }
+    gTimerMgr->updateTimer(timerId,time);
+}

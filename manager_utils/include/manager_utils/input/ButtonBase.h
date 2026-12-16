@@ -12,7 +12,8 @@ class InputEvent;
 
 enum ButtonStates{
     UNCLICKED, CLICKED, DISABLED
-};
+}; // "MOCK1" and "MOCK2" are NOT added by Zhivko
+
 // Variants 1 and 2 exist:
 // Variant 1: have the "Image" as a member of the class. This variant is cleaner because...
 // ... it provides us with additional functionalities. Drawback is that we could possibly need to write again...

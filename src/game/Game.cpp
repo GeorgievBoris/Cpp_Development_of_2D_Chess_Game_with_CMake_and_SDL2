@@ -23,7 +23,7 @@ int32_t Game::init(const GameCfg& cfg, const std::function<void()>& showStartScr
     if(EXIT_SUCCESS!=_pieceHandler.init(static_cast<GameBoardProxy*>(&_gameBoard), static_cast<GameProxy*>(this),
                                             cfg.whitePiecesRsrcId, cfg.blackPiecesRsrcId,
                                             cfg.whitePiecesHalvesRsrcId,cfg.blackPiecesHalvesRsrcId,
-                                            cfg.movePieceTimerId, cfg.movePieceHalvesTimerId)){
+                                            cfg.movePieceTimerId, cfg.movePieceHalvesTimerId,_resumeGameClb)){
 
         std::cerr<<"_pieceHandler.init() failed"<<std::endl;
         return EXIT_FAILURE;
@@ -53,7 +53,7 @@ int32_t Game::init(const GameCfg& cfg, const std::function<void()>& showStartScr
     _gameFbo.create(cfg.piecePromotionPanelCfg.gameBoardWidth, cfg.piecePromotionPanelCfg.gameBoardHeight,
                                     Point::ZERO, Colors::FULL_TRANSPARENT);
     _gameFbo.activateAlphaModulation();
-    regenerateGameFbo();
+    Game::regenerateGameFbo();
 
     if(EXIT_SUCCESS!=_inputInverter.init(cfg.piecePromotionPanelCfg.gameBoardWidth,
                                             cfg.piecePromotionPanelCfg.gameBoardHeight)){
@@ -71,16 +71,18 @@ int32_t Game::init(const GameCfg& cfg, const std::function<void()>& showStartScr
     }
     
     std::function<void(std::ofstream&)> logScreenClb;
-    if(EXIT_SUCCESS!=_logScreen.init(static_cast<PieceHandlerProxy*>(&_pieceHandler),static_cast<GameProxy*>(this),cfg.textFontId,cfg.logScreenRsrcId,logScreenClb)){
+    if(EXIT_SUCCESS!=_logScreen.init(static_cast<PieceHandlerProxy*>(&_pieceHandler),static_cast<GameProxy*>(this),
+                                        cfg.textFontId,cfg.logScreenRsrcId,logScreenClb,_resumeLog)){
         std::cerr<<"_logScreen.init() failed"<<std::endl;
         return EXIT_FAILURE;
     }
 
     _logFbo.create(cfg.logScreenWidth,cfg.logScreenHeight,{1025,80},Colors::FULL_TRANSPARENT);
     _logFbo.activateAlphaModulation();
-    regenerateLogFbo();
+    Game::regenerateLogFbo();
 
-    if(EXIT_SUCCESS!=_saveGameBtn.init(cfg.saveGameButtonRsrcId,static_cast<PieceHandlerProxy*>(&_pieceHandler),logScreenClb)){
+    if(EXIT_SUCCESS!=_saveGameBtn.init(cfg.saveGameButtonRsrcId,static_cast<PieceHandlerProxy*>(&_pieceHandler),
+                                        logScreenClb,static_cast<GameLogicProxy*>(&_gameLogic))){
         std::cerr<<"_saveGameBtn::init() failed"<<std::endl;
         return EXIT_FAILURE;
     }
@@ -149,6 +151,7 @@ void Game::handleEvent(InputEvent& e){
     correctInputEvent(e); // NOT added by Zhivko
 
     _inputInverter.invertEvent(e);
+
     _pieceHandler.handleEvent(e);
     _logScreen.handleEvent(e); // NOT added by Zhivko
 }
@@ -158,6 +161,7 @@ void Game::show(){ // Game::show() method is NOT added by Zhivko
     _gameFbo.show();
     _gameBoard.show();
     _quitGameBtn.show();
+    _saveGameBtn.show();
     _piecePromotionPanel.show();
 }
 
@@ -166,31 +170,61 @@ void Game::hide(){ // Game::hide() method is NOT added by Zhivko
     _gameFbo.hide();
     _gameBoard.hide();
     _quitGameBtn.hide();
+    _saveGameBtn.hide();
     _piecePromotionPanel.hide();
     _animator.deactivate();
-    _logScreen.deinit();
 }
 
 
-void Game::start(){ // Game::start() method is NOT added by Zhivko
-    
+void Game::startGame(){ // Game::start() method is NOT added by Zhivko
     Game::show();
 
     constexpr int32_t initialTargetRotation=0; // degrees
-    if(initialTargetRotation!=_animator.getGameBoardTargetRotation()){
-        Game::restart();
+    if(_animator.getGameBoardTargetRotation()==initialTargetRotation){
+        return;
+    }    
+
+    if(EXIT_SUCCESS!=_pieceHandler.restart()){
+        std::cerr<<"PieceHandler::restart() failed. The game cannot be restarted."<<std::endl;
         return;
     }
-
-    if(_quitGameBtn.isInputUnlocked()){
-        return;
-    }
-
-    _quitGameBtn.restart();
+    
+    _piecePromotionPanel.restart();
+    _inputInverter.restart(); 
+    _gameLogic.restart();
+    _gameBoard.restart();
+    _animator.restart();
+    _logScreen.deinit();
+    _isPromotionActive=false;
+    _gameEndType=GameEndType::NONE;
+    _isPieceMovementActive=false;
+    Game::regenerateLogFbo();
 }
 
 void Game::startPlayersTimer(){ // method Game::startPlayersTimer() is NOT added by Zhivko
     _gameLogic.startPlayersTimer();
+}
+
+void Game::loadSavedGame(std::string filename){
+    std::ifstream inputFile;
+    inputFile.open(filename);
+
+    _resumeGameClb(inputFile);
+    _resumeLog(inputFile);
+    inputFile.close();
+    _animator.resume(_gameLogic.getActivePlayerId());
+
+    Game::regenerateLogFbo();
+    Game::show();
+}
+
+void Game::resumeGame(){
+    if(_quitGameBtn.isInputUnlocked()){
+        return;
+    }
+    
+    Game::show();
+    return;
 }
 
 void Game::onGameTurnFinished(){
@@ -219,12 +253,12 @@ void Game::onBoardAnimFinished(){
     
     if(GameEndType::NONE!=_gameEndType){ // NOT added by Zhivko
         _animator.activateGameEndAnims(_gameLogic.getActivePlayerId(),_gameEndType,_gameBoard.getWidgetFlip());
-        regenerateGameFbo();
+        Game::regenerateGameFbo();
         return;
     }
 
     _logScreen.update(_gameLogic.getActivePlayerId());   
-    regenerateLogFbo();
+    Game::regenerateLogFbo();
     _gameLogic.finishTurn();
     _pieceHandler.setCurrentPlayerId(_gameLogic.getActivePlayerId());
     _gameLogic.startPlayersTimer(); // NOT added by Zhivko
@@ -234,27 +268,7 @@ void Game::setWidgetFlip(WidgetFlip flipType){
     _pieceHandler.setWidgetFlip(flipType);
     _inputInverter.setBoardFlipType(flipType);
     _gameBoard.setWidgetFlip(flipType); // NOT added by Zhivko
-    regenerateGameFbo();
-}
-
-void Game::restart(){ // Game::restart() method is NOT added by Zhivko
-    if(EXIT_SUCCESS!=_pieceHandler.restart()){
-        std::cerr<<"PieceHandler::restart() failed. The game cannot be restarted."<<std::endl;
-        return;
-    }
-    regenerateGameFbo();
-    _piecePromotionPanel.restart();
-    _inputInverter.restart(); 
-    _gameLogic.restart();
-    _quitGameBtn.restart();
-    _gameBoard.restart();
-    _animator.restart();
-    _gameBoard.setWidgetFlip(WidgetFlip::NONE);    
-    _isPromotionActive=false;
-    _gameEndType=GameEndType::NONE;
-    _isPieceMovementActive=false;
-    _logScreen.deinit();
-    regenerateLogFbo();
+    Game::regenerateGameFbo();
 }
 
 void Game::regenerateGameFbo() {
@@ -337,4 +351,12 @@ void Game::showLogFbo(bool isVisible){
         return;
     }
     _logFbo.hide();
+}
+
+void Game::setPlayerTurn(const int32_t currPlayer){
+    _gameLogic.restart();
+    if(Defines::WHITE_PLAYER_ID==currPlayer){
+        return;
+    }
+    _gameLogic.finishTurn();
 }

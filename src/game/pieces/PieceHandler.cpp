@@ -6,6 +6,7 @@
 #include <iostream>
 #include <cmath>  // NOT added by Zhivko
 #include <fstream> // NOT added by Zhivko
+#include <sstream> // NOT added by Zhivko
 // Third-party headers
 // Own headers
 #include "sdl_utils/InputEvent.h"
@@ -25,7 +26,8 @@ extern const int32_t GAME_Y_POS_SHIFT;
 int32_t PieceHandler::init(GameBoardProxy* gameBoardProxy, GameProxy* gameProxy,
                  int32_t whitePiecesRsrcId, int32_t blackPiecesRsrcId,
                  int32_t whitePiecesHalvesRsrcId, int32_t blackPiecesHalvesRsrcId,
-                 int32_t movePieceTimerId, int32_t movePieceHalvesTimerId){
+                 int32_t movePieceTimerId, int32_t movePieceHalvesTimerId,
+                 std::function<void(std::ifstream&)>& loadPiecesStateClb){
 
     if(nullptr==gameBoardProxy){
         std::cerr<<"Error, nullptr provided for gameBoardProxy"<<std::endl;
@@ -60,7 +62,8 @@ int32_t PieceHandler::init(GameBoardProxy* gameBoardProxy, GameProxy* gameProxy,
         std::cerr<<"PieceMoveAnimator::init() failed\n";
         return EXIT_FAILURE;
     }
-  
+    
+    loadPiecesStateClb=[&](std::ifstream& inputFile){loadPiecesState(inputFile);};
     return EXIT_SUCCESS;
 }
 
@@ -504,25 +507,10 @@ int32_t PieceHandler::getKingIndex(int32_t playerId) const { // PieceHandler::ge
 }
 
 void PieceHandler::promotePiece(PieceType pieceType){
+
+    PieceHandler::modifyPieceType(pieceType);
+
     std::unique_ptr<ChessPiece>& currPiece=_pieces[_currPlayerId][_selectedPieceId];
-    const auto boardPos=currPiece->getBoardPos();
-    const auto piecePlayerId=currPiece->getPlayerId();
-    const auto pieceRsrcId=currPiece->getRsrcId();
-
-    currPiece.reset();
-
-    ChessPieceCfg pieceCfg;
-    pieceCfg.boardPos=boardPos;
-    pieceCfg.playerId=piecePlayerId;
-    pieceCfg.pieceType=pieceType;
-    pieceCfg.rsrcId=pieceRsrcId;
-
-    currPiece=PieceHandlerPopulator::createPiece(pieceType,_gameProxy,static_cast<PieceHandlerProxy*>(this));
-    if(EXIT_SUCCESS!=currPiece->init(pieceCfg)){
-        std::cerr<<"Error, PieceHandlerPopulator::createPiece() failed. Pawn promotion failed!"<<std::endl;
-        return;
-    }
-    currPiece->activateAlphaModulation();
 
     if(Defines::BLACK_PLAYER_ID==_currPlayerId){ // the entire IF statement is NOT added by Zhivko
         currPiece->setBoardPos(_targetBoardPos);
@@ -555,22 +543,36 @@ void PieceHandler::promotePiece(PieceType pieceType){
 }
 
 int32_t PieceHandler::restart(){
-    int32_t piecesWhitesRsrcId=INVALID_RSRC_ID;
-    int32_t piecesBlackRsrcId=INVALID_RSRC_ID;
-    for(ChessPiece::PlayerPieces& pieces:_pieces){
-        for(std::unique_ptr<ChessPiece>&piece:pieces){
-            piece->deactivateAlphaModulation();
-        }
-        std::unique_ptr<ChessPiece>& firstPiece=pieces.front();
-        Defines::WHITE_PLAYER_ID==firstPiece->getPlayerId() ? piecesWhitesRsrcId=firstPiece->getRsrcId() : piecesBlackRsrcId=firstPiece->getRsrcId();
-   
-        pieces.clear(); // investigate further if the std::unique_ptr() will take care for deleting ChessPiece
-    }
+    for(ChessPiece::PlayerPieces& player:_pieces){
+        int32_t counter{};
+        int32_t rowPawns{};
+        int32_t rowNonPawns{1};
+        Defines::WHITE_PLAYER_ID==player.front()->getPlayerId() ? (rowPawns=Defines::WHITE_PLAYER_START_PAWN_ROW, rowNonPawns+=rowPawns) :
+                                                                    (rowPawns=Defines::BLACK_PLAYER_START_PAWN_ROW, rowNonPawns-=rowPawns);
 
-    if(EXIT_SUCCESS!=PieceHandlerPopulator::populatePieceHandler(_gameProxy,static_cast<PieceHandlerProxy*>(this),
-                                                                    piecesWhitesRsrcId,piecesBlackRsrcId,_pieces)){
-        std::cerr<<"PieceHandlerPopulator::populatePieceHandler() failed"<<std::endl;
-        return EXIT_FAILURE;
+        for(std::unique_ptr<ChessPiece>& piece:player){
+            piece->setIsTaken(false);
+            piece->setWidgetFlip(WidgetFlip::NONE);
+            PieceType pieceType=piece->getPieceType();
+
+            if(Defines::PAWNS_COUNT>counter && PieceType::PAWN!=pieceType){
+                pieceType=PieceType::PAWN;
+                _selectedPieceId=counter;
+                _currPlayerId=piece->getPlayerId();
+                PieceHandler::modifyPieceType(pieceType);
+            }
+            piece->deinit();
+            switch (pieceType){
+            case PieceType::PAWN:
+                piece->setBoardPos({rowPawns,counter,0,0}); // check if "0, 0" are necessary here
+                break;
+            default:
+                const int32_t piecesColNonPawns=counter-Defines::PAWNS_COUNT;
+                piece->setBoardPos({rowNonPawns,piecesColNonPawns,0,0}); // check if "0, 0" are necessary here
+                break;
+            }
+            ++counter;
+        }
     }
 
     PieceHandler::setCurrentPlayerId(Defines::WHITE_PLAYER_ID);
@@ -604,7 +606,6 @@ const ChessPiece::PlayerPieces& PieceHandler::getWinnerPieces(){
         return _pieces[opponentId];
     }
     return _pieces[_currPlayerId];
-    // return _pieces[_currPlayerId];
 }
 
 void PieceHandler::changePawnPosIfEnPassant(const std::pair<int32_t,int32_t>& pawnPair, const BoardPos& boardPos){ // PieceHandler::changePawnPosIfEnPassant() is NOT added by Zhivko
@@ -762,11 +763,7 @@ const std::pair<PieceType,std::pair<BoardPos,BoardPos>> PieceHandler::getTypeAnd
 }
 
 void PieceHandler::savePiecesState(std::ofstream& outputFile) const{
-    int32_t startIdx=Defines::WHITE_PLAYER_ID;
-    if(Defines::BLACK_PLAYER_ID==_currPlayerId){
-        startIdx=Defines::BLACK_PLAYER_ID;
-    }
-
+    int32_t startIdx=_currPlayerId;
     int32_t counter=0;
 
     while(counter<Defines::PLAYERS_COUNT){
@@ -803,39 +800,150 @@ void PieceHandler::savePiecesState(std::ofstream& outputFile) const{
                 continue;            
             }
 
-            if(currPiece->getIsTaken()){
-                outputFile<<"TAKEN, ";
-                const BoardPos boardPos=currPiece->getBoardPos();
-                const Point absPos=_pieceMoveAnimator.getAbsPosOfTakenPiece(boardPos);
-                outputFile<<absPos.x<<','<<' '<<absPos.y;
-            } else {
-                outputFile<<"ACTIVE, ";
-                const BoardPos currBoardPos=currPiece->getBoardPos();
-                outputFile<<currBoardPos.row<<','<<' '<<currBoardPos.col;                
-            }
+            currPiece->getIsTaken() ? outputFile<<"TAKEN, " : outputFile<<"ACTIVE, ";
+            const BoardPos currBoardPos=currPiece->getBoardPos();
+            outputFile<<currBoardPos.row<<','<<' '<<currBoardPos.col;
 
             if(PieceType::KING==pieceType){
                 const ChessPiece* const currPiecePtr=currPiece.get();
                 const King* const kingPiecePtr=static_cast<const King*>(currPiecePtr);
-                kingPiecePtr->getIsCastlePossible() ? outputFile<<", TRUE" : outputFile<<", FALSE";
-                kingPiecePtr->isMoved() ? outputFile<<", TRUE" : outputFile<<", FALSE";
-                kingPiecePtr->isInCheck() ? outputFile<<", TRUE" : outputFile<<", FALSE";
+                kingPiecePtr->getIsCastlePossible() ? outputFile<<", YesCastle" : outputFile<<", NoCastle";
+                kingPiecePtr->isMoved() ? outputFile<<", Moved" : outputFile<<", NotMoved";
+                kingPiecePtr->isInCheck() ? outputFile<<", Check\n" : outputFile<<", NoCheck\n";
+                continue;
             }
 
             if(PieceType::ROOK==pieceType){
                 const ChessPiece* const currPiecePtr=currPiece.get();
                 const Rook* const rookPiecePtr=static_cast<const Rook*>(currPiecePtr);
-                rookPiecePtr->getIsCastlingPossible() ? outputFile<<", TRUE" : outputFile<<", FALSE";
-                rookPiecePtr->isMoved() ? outputFile<<", TRUE" : outputFile<<", FALSE";
+                rookPiecePtr->getIsCastlingPossible() ? outputFile<<", YesCastle" : outputFile<<", NoCastle";
+                rookPiecePtr->isMoved() ? outputFile<<", Moved\n" : outputFile<<", NotMoved\n";
+                continue;
             }
 
+            if(PieceType::PAWN==pieceType){
+                const ChessPiece* const currPiecePtr=currPiece.get();
+                const Pawn* const pawnPiecePtr=static_cast<const Pawn*>(currPiecePtr);
+                pawnPiecePtr->isPawnTargetedForEnPassant() ? outputFile<<", EnPassant\n" : outputFile<<", NoEnPassant\n";
+                continue;
+            }
             outputFile<<'\n';
         }
 
         ++counter;
-        Defines::WHITE_PLAYER_ID==startIdx ? startIdx+=counter : startIdx-=counter;
-        if(1==counter){
+        startIdx=BoardUtils::getOpponentId(_currPlayerId);
+        if(Defines::PLAYERS_COUNT>counter){
             outputFile<<'\n';
         }
     }
+}
+
+void PieceHandler::loadPiecesState(std::ifstream& inputFile){
+    std::string line;
+    int32_t selectedPiece{};
+    int32_t counter{};
+
+    while(std::getline(inputFile,line)){
+        if(line.empty()){
+            continue;
+        }
+
+        if("White pieces:"==line){
+            _currPlayerId=Defines::WHITE_PLAYER_ID;
+            if(Defines::TOTAL_PIECES_COUNT==selectedPiece){
+                selectedPiece=0;
+            }
+            continue;
+        } else if ("Black pieces:"==line){
+            _currPlayerId=Defines::BLACK_PLAYER_ID;
+            if(Defines::TOTAL_PIECES_COUNT==selectedPiece){
+                selectedPiece=0;
+            }
+            continue;
+        }
+
+        std::istringstream istr(line);
+
+        std::string pieceType;
+        std::string pieceState;
+        int32_t pieceCol;
+        int32_t pieceRow;
+    
+        getline(istr,pieceType,',');
+        getline(istr>>std::ws,pieceState,',');
+        (istr>>std::ws)>>pieceCol; // investigate std::ws
+        istr.ignore(1,','); // investigate this function
+        (istr>>std::ws)>>pieceRow;
+
+        std::unique_ptr<ChessPiece>& currPiece=_pieces[_currPlayerId][selectedPiece];
+        currPiece->setBoardPos({pieceCol,pieceRow});
+        "ACTIVE"==pieceState ? currPiece->setIsTaken(false) : currPiece->setIsTaken(true);
+        
+        if("Pawn"==pieceType){
+            istr.ignore(1,',');
+            std::string isEnPassantStr;
+            (istr>>std::ws)>>isEnPassantStr;
+            Pawn* const pawnPtr=static_cast<Pawn*>(currPiece.get());
+            "EnPassant"==isEnPassantStr ? pawnPtr->setIsPawnTargetedForEnPassant(true) : pawnPtr->setIsPawnTargetedForEnPassant(false);
+        } else if("Rook"==pieceType){
+            std::string isCastleStr;
+            std::string isMovedStr;
+            istr.ignore(1,',');
+            (istr>>std::ws)>>isCastleStr;
+            istr.ignore(1,',');
+            (istr>>std::ws)>>isMovedStr;
+            Rook* const rookPtr=static_cast<Rook*>(currPiece.get());
+            "NoCastle"==isCastleStr ? rookPtr->setIsCastlingPossible(false) : rookPtr->setIsCastlingPossible(true);
+            "NotMoved"==isMovedStr ? rookPtr->setIsMoved(false) : rookPtr->setIsMoved(true);
+        } else if("King"==pieceType){
+            std::string isCastleStr;
+            std::string isMovedStr;
+            std::string isInCheck;
+            istr.ignore(1,',');
+            (istr>>std::ws)>>isCastleStr;
+            istr.ignore(1,',');
+            (istr>>std::ws)>>isMovedStr;
+            istr.ignore(1,',');
+            (istr>>std::ws)>>isInCheck;
+            King* const kingPtr=static_cast<King*>(currPiece.get());
+            "NoCastle"==isCastleStr ? kingPtr->setIsCastlePossible(false) : kingPtr->setIsCastlePossible(true);
+            "NotMoved"==isMovedStr ? kingPtr->setIsMoved(false) : kingPtr->setIsMoved(true);
+            "NoCheck"== isInCheck ? kingPtr->setIsInCheck(false) : kingPtr->setIsInCheck(true);
+        }
+      
+        ++selectedPiece;
+        ++counter;
+
+        if(2*Defines::TOTAL_PIECES_COUNT==counter){
+            _currPlayerId=BoardUtils::getOpponentId(_currPlayerId);
+            _gameProxy->setPlayerTurn(_currPlayerId);
+            return;
+        }        
+    }
+    return;
+}
+
+void PieceHandler::modifyPieceType(PieceType pieceType){
+
+    std::unique_ptr<ChessPiece>& currPiece=_pieces[_currPlayerId][_selectedPieceId];
+    const auto boardPos=currPiece->getBoardPos();
+    const auto piecePlayerId=currPiece->getPlayerId();
+    const auto pieceRsrcId=currPiece->getRsrcId();
+
+    currPiece->deactivateAlphaModulation();
+
+    currPiece.reset();
+
+    ChessPieceCfg pieceCfg;
+    pieceCfg.boardPos=boardPos;
+    pieceCfg.playerId=piecePlayerId;
+    pieceCfg.pieceType=pieceType;
+    pieceCfg.rsrcId=pieceRsrcId;
+
+    currPiece=PieceHandlerPopulator::createPiece(pieceType,_gameProxy,static_cast<PieceHandlerProxy*>(this));
+    if(EXIT_SUCCESS!=currPiece->init(pieceCfg)){
+        std::cerr<<"Error, PieceHandlerPopulator::createPiece() failed. Pawn promotion failed!"<<std::endl;
+        return;
+    }
+    currPiece->activateAlphaModulation();    
 }

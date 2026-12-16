@@ -18,6 +18,7 @@ public:
     std::vector<TileData> getMoveTiles(const std::array<ChessPiece::PlayerPieces,Defines::PLAYERS_COUNT>& activePlayers) const final;
 private:
     bool isDeadPosition(const std::array<ChessPiece::PlayerPieces,Defines::PLAYERS_COUNT>& activePlayers, int32_t& idx) final;
+    void deinit() final;
     std::vector<MoveDirection> getBoardMoves() const;
     void clearVecBoardPos();
     std::vector<BoardPos> _vecBoardPos;

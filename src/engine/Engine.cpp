@@ -26,8 +26,10 @@ int32_t Engine::init(const EngineCfg& cfg){
     }
 
     if(EXIT_SUCCESS!=_startScreen.init(cfg.startScreenCfg,[&](){_game.hide();},
-                                                            [&](){_game.start();},
-                                                            [&](){_game.startPlayersTimer();})){ // _startScreen object is NOT added by Zhivko
+                                                            [&](){_game.startGame();},
+                                                            [&](){_game.startPlayersTimer();},
+                                                            [&](std::string filename){_game.loadSavedGame(filename);},
+                                                            [&](){_game.resumeGame();})){ // _startScreen object is NOT added by Zhivko
         std::cerr<<"_startScreen.init() failed"<<std::endl;
         return EXIT_FAILURE;
     }

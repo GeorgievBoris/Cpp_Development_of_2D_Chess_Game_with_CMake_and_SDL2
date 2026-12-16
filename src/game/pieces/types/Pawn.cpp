@@ -258,6 +258,12 @@ std::vector<TileData> Pawn::getBlackMoveTiles(const std::array<ChessPiece::Playe
     return moveTiles;
 }
 
+void Pawn::deinit() {
+    _isTaken=false;
+    _isPawnTargetedForEnPassant=false;
+    _isFncGetMoveTilesCalled=false;
+}
+
 bool Pawn::isEnPassantPossible(const BoardPos& boardPos, const ChessPiece::PlayerPieces& enemyPieces, int32_t& enemyPawnIndx) const{ // Pawn::isEnPassantPossible() method is NOT added by Zhivko
     
     if(_isTaken){

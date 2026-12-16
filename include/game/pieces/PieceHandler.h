@@ -7,6 +7,7 @@
 #include <vector>
 #include <array>
 #include <iosfwd>
+#include <functional>
 // Third-party headers
 // Own headers
 #include "game/defines/ChessDefines.h"
@@ -26,7 +27,8 @@ public:
     int32_t init(GameBoardProxy* gameBoardProxy, GameProxy* gameProxy,
                  int32_t whitePiecesRsrcId, int32_t blackPiecesRsrcId,
                  int32_t whitePiecesHalvesRsrcId, int32_t blackPiecesHalvesRsrcId,
-                 int32_t movePieceTimerId, int32_t movePieceHalvesTimerId); // "movePieceTimerId" and "movePieceHalvesTimerId" are NOT added by Zhivko
+                 int32_t movePieceTimerId, int32_t movePieceHalvesTimerId,
+                 std::function<void(std::ifstream&)>& loadPiecesStateClb); // "movePieceTimerId" and "movePieceHalvesTimerId" are NOT added by Zhivko
     void drawOnFbo(Fbo& fbo) const;
     void draw() const;
     void handleEvent(const InputEvent& e);
@@ -64,6 +66,8 @@ private:
     bool isDeadPosition(); // PieceHandler::isDeadPosition() is NOT added by Zhivko
     const std::pair<PieceType,std::pair<BoardPos,BoardPos>> getTypeAndPosOfLastMovedPiece() const final; // PieceHandler::getTypeAndPosOfLastMovedPiece() is NOT added by Zhivko
     void savePiecesState(std::ofstream& outputFile) const final; // PieceHandler::savePiecesState() is NOT added by Zhivko
+    void loadPiecesState(std::ifstream& inputFile); // PieceHandler::loadPiecesState() is NOT added by Zhivko
+    void modifyPieceType(PieceType pieceType); // NOT added by Zhivko
 
     GameBoardProxy* _gameBoardProxy=nullptr;
     GameProxy* _gameProxy=nullptr;

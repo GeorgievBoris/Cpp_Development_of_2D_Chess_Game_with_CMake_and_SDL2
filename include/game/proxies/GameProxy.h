@@ -26,6 +26,7 @@ public:
     virtual void setGameEndType(const GameEndType gameEndType)=0; // Game::setGameEndType() method is NOT added by Zhivko
     virtual GameEndType getGameEndType() const =0; // GameProxy::getGameEndType() method is NOT added by Zhivko
     virtual void showLogFbo(bool isVisible)=0; // GameProxy::showLogFbo() method is NOT added by Zhivko
+    virtual void setPlayerTurn(const int32_t currPlayerId)=0; // GameProxy::setPlayerTurn() method is NOT added by Zhivko
     // virtual void stopPlayersTimer()=0; // GameProxy::stopPlayersTimer() method is NOT added by Zhivko
 };
 

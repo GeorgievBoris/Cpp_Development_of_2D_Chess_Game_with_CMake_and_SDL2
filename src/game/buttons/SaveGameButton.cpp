@@ -10,8 +10,11 @@
 #include "game/defines/ChessDefines.h"
 #include "sdl_utils/InputEvent.h"
 #include "game/proxies/PieceHandlerProxy.h"
+#include "utils/time/Time.h"
+#include "game/proxies/GameLogicProxy.h"
 
-int32_t SaveGameButton::init(int32_t rsrcId, PieceHandlerProxy* pieceHandlerProxy,const std::function<void(std::ofstream&)>& funcCallback){
+int32_t SaveGameButton::init(int32_t rsrcId, PieceHandlerProxy* pieceHandlerProxy,
+                                const std::function<void(std::ofstream&)>& funcCallback,GameLogicProxy* gameLogicProxy){
     if(INVALID_RSRC_ID==rsrcId){
         std::cerr<<"Error, received invalid rsrcId!\n";
         return EXIT_FAILURE;
@@ -29,6 +32,7 @@ int32_t SaveGameButton::init(int32_t rsrcId, PieceHandlerProxy* pieceHandlerProx
     ButtonBase::Widget::show();
 
     _funcCallback=funcCallback;
+    _gameLogicProxy=gameLogicProxy;
 
     return EXIT_SUCCESS;
 }
@@ -39,14 +43,19 @@ void SaveGameButton::handleEvent(const InputEvent& e){
     }
 
     if(ButtonBase::containsEvent(e)){
-        std::ofstream outputFile("piecesStateSaved.txt",std::fstream::app);
+        ButtonBase::lockInput();
+        Time time;
+        std::string fileName="";
+        std::cerr<<"Enter filename to save the game:\n";
+        std::cin>>fileName;
+        fileName.append(".txt");
+        std::ofstream outputFile(fileName,std::fstream::app);
         _pieceHandlerProxy->savePiecesState(outputFile);
         _funcCallback(outputFile);
         outputFile.close();
-        ButtonBase::lockInput();
+        
+        const int64_t elapsedTime=time.getElapsed().toMilliseconds();
+        _gameLogicProxy->updateTurnCapTimer(elapsedTime);
+        ButtonBase::unlockInput();
     }
-}
-
-void SaveGameButton::restart(){
-    ButtonBase::unlockInput();
 }

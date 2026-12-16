@@ -157,3 +157,8 @@ bool Knight::isDeadPosition(const std::array<ChessPiece::PlayerPieces,Defines::P
     Knight::clearVecBoardPos();
     return false; 
 }
+
+void Knight::deinit(){
+    _isTaken=false;
+    _isFncGetMoveTilesCalled=false;
+}

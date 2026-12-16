@@ -24,6 +24,7 @@ public:
     void onInitEnd();
     size_t getActiveTimersCount() const;
     void calculateTimerRemainingTime(int32_t timerId, int64_t& remainingTime) const; // TimerMgr::calculateTimerRemainingTime() is NOT added by Zhivko
+    void updateTimer(const int32_t timerId, const int64_t time); // TimerMgr::updateTimer() is NOT added by Zhivko
 private:
     void removeTimersInternal();
     void onTimerTimeout(int32_t timerId, TimerData& timer);

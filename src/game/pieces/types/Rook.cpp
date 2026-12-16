@@ -133,6 +133,13 @@ bool Rook::isCastlePossible(const std::array<ChessPiece::PlayerPieces,Defines::P
     return true;    
 }
 
+void Rook::deinit(){
+    _isTaken=false;
+    _isMoved=false;
+    _isCastlingPossible=false;
+    _isFncGetMoveTilesCalled=false;
+}
+
 std::vector<TileData> Rook::getMoveTiles(const std::array<ChessPiece::PlayerPieces,
                                             Defines::PLAYERS_COUNT>& activePlayers) const{
     if(_isTaken){
@@ -237,6 +244,14 @@ void Rook::setWhenFirstMoveIsMade() { // Rook::setWhenFirstMoveIsMade() is NOT a
     _isMoved=_boardPos!=BoardPos(Defines::WHITE_PLAYER_START_PAWN_ROW+1,_initialColumnPosition) :
     _isMoved=_boardPos!=BoardPos(Defines::BLACK_PLAYER_START_PAWN_ROW-1,_initialColumnPosition);
 }
+
+void Rook::setIsMoved(bool isMoved){
+    _isMoved=isMoved;
+}
+
+void Rook::setIsCastlingPossible(bool isCastlingPossible){
+    _isCastlingPossible=isCastlingPossible;
+}   
 
 bool Rook::isDeadPosition(const std::array<ChessPiece::PlayerPieces,Defines::PLAYERS_COUNT>& activePlayers, int32_t& idx){
     if(_vecBoardPos.empty()){

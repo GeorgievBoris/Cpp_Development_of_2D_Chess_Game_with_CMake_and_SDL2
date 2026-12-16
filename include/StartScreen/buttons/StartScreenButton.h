@@ -20,6 +20,7 @@ public:
     void draw() const;
     void activate();
     void deactivate();
+    StartScreenButtonsType getButtonType() const;
 private:
     StartScreenButtonCfg _cfg;
 };

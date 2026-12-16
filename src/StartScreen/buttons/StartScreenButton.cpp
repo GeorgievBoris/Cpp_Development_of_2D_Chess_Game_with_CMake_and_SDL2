@@ -26,7 +26,8 @@ void StartScreenButton::handleEvent(const InputEvent& e){
     if(TouchEvent::TOUCH_RELEASE!=e.type){
         return;
     }
-    _cfg.btnCallBack(); // depending on the callback - the whole applicaiton gets closed OR the chess game appears and starts
+    ButtonBase::lockInput(); 
+    _cfg.btnCallBack(); // depending on the callback - the whole applicaiton gets closed OR a new chess game starts OR a previously saved chess game starts
 }
 
 void StartScreenButton::draw() const{
@@ -34,7 +35,7 @@ void StartScreenButton::draw() const{
 }
 
 void StartScreenButton::activate(){
-    deactivate();
+    StartScreenButton::deactivate();
 
     ButtonBase::create(_cfg.startScreenBtnsRsrcId,_cfg.btnPos);
     ButtonBase::setFrame(static_cast<int32_t>(_cfg.btnType));
@@ -46,5 +47,9 @@ void StartScreenButton::deactivate(){
         ButtonBase::deactivateAlphaModulation();
         ButtonBase::destroy();
     }
+}
+
+StartScreenButtonsType StartScreenButton::getButtonType() const{
+    return _cfg.btnType;
 }
 

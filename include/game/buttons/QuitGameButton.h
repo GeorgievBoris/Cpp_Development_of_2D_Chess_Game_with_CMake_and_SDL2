@@ -20,7 +20,7 @@ public:
                                  const std::function<void()>& gameLogicAndWinnerAnimatorCallBack);
     void handleEvent(const InputEvent& e) final;
 
-    void restart();
+    void show();
     // void drawOnFbo(Fbo& fbo) const;
 private:
     std::function<void()> _showStartScreenCallBack;

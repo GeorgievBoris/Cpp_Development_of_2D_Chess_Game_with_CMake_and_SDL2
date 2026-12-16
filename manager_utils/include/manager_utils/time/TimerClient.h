@@ -20,7 +20,8 @@ public:
     void startTimer(int64_t interval, int32_t timerId, TimerType timerType);
     void stopTimer(int32_t timerId);
     bool isActiveTimerId(int32_t timerId) const;
+    void updateTimer(const int32_t timerId, const int64_t time); // NOT added by Zhivk
+    
 };
-
 
 #endif // MANAGER_UTILS_INCLUDE_MANAGER_UTILS_TIME_TIMERCLIENT_H_

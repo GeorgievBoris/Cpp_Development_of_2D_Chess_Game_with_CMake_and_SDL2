@@ -4,10 +4,12 @@
 // C++ system headers
 #include <iostream>
 #include <array>
+#include <fstream>
 // Third-party headers
 // Own headers
 #include "StartScreen/config/StartScreenCfg.h"
 #include "StartScreen/buttons/config/StartScreenButtonCfg.h"
+#include "utils/input/EventDefines.h"
 
 namespace{
      constexpr int32_t DELTA_OPACITY_INCREASE=5;
@@ -15,43 +17,69 @@ namespace{
 }
 
 int32_t StartScreen::init(const StartScreenCfg& cfg, const std::function<void()>& hideGameCallBack,
-                                                     const std::function<void()>& startGameCallBack,
-                                                     const std::function<void()>& startPlayersTimerCallBack){
-
+                                                     const std::function<void()>& restartGameCallBack,
+                                                     const std::function<void()>& startPlayersTimerCallBack,
+                                                     const std::function<void(std::string)>& loadSavedGameCallBack,
+                                                     const std::function<void()>& resumeGameCallBack){
     StartScreenButtonCfg btnCfg;
+    constexpr int32_t xDistanceOffsetButts=100;
 
-    constexpr int32_t btnsOffsetDistance=100;
+    const int32_t MAIN_BUTTONS_COUNT=BUTTONS_COUNT-1;
 
-    const int32_t startX=(cfg.gameBoardWidth - ((BUTTONS_COUNT*cfg.btnWidth)+(BUTTONS_COUNT-1)*btnsOffsetDistance))/2;
+    const int32_t xPosMainButts=(cfg.backgroundWidth - ((MAIN_BUTTONS_COUNT*cfg.btnWidth)+(MAIN_BUTTONS_COUNT-1)*xDistanceOffsetButts))/2;
+    const int32_t yPosMainButts=(cfg.gameBoardHeight-cfg.btnHeight)/2;
+    const int32_t xPosExitButt=(cfg.backgroundWidth-cfg.btnWidth)/2;
+    const int32_t yPosExitButt=cfg.backgroundHeight/2 + (cfg.backgroundHeight/2-cfg.btnHeight)/2; 
 
     btnCfg.btnWidth=cfg.btnWidth;
     btnCfg.btnHeight=cfg.btnHeight;
     btnCfg.startScreenBtnsRsrcId=cfg.buttonsRsrcId;
-    btnCfg.btnPos.y=(cfg.gameBoardHeight-cfg.btnHeight)/2;
+    btnCfg.btnPos.y=yPosMainButts;
 
+    _backgroundRsrcId=cfg.backgroundRsrcId;
+    _timerId=cfg.timerId;
+
+    _hideGameClb=hideGameCallBack;
+    _restartGameClb=restartGameCallBack;
+    _startPlayersTimerClb=startPlayersTimerCallBack;
+    _loadSavedGameClb=loadSavedGameCallBack;
+    _resumeGameClb=resumeGameCallBack;
+    _deltaOpacity=DELTA_OPACITY_DECREASE;    
     
-    constexpr std::array<StartScreenButtonsType,BUTTONS_COUNT>btnsType{StartScreenButtonsType::EXIT,StartScreenButtonsType::START_CHESS};
+    constexpr std::array<StartScreenButtonsType,BUTTONS_COUNT>btnsType{StartScreenButtonsType::START_CHESS,StartScreenButtonsType::CONTINUE_CHESS,
+                                                                        StartScreenButtonsType::CONTINUE_SAVED_CHESS, StartScreenButtonsType::EXIT};
 
     for(int32_t i=0;i<BUTTONS_COUNT;++i){
         btnCfg.btnType=btnsType[i];
-        btnCfg.btnPos.x=startX+i*(btnsOffsetDistance+btnCfg.btnWidth);
+        if(MAIN_BUTTONS_COUNT==i){
+            btnCfg.btnPos.y=yPosExitButt;
+            btnCfg.btnPos.x=xPosExitButt;
+        } else {
+            btnCfg.btnPos.x=xPosMainButts+i*(xDistanceOffsetButts+btnCfg.btnWidth);
+        }
 
-        StartScreenButtonsType::EXIT==btnCfg.btnType ? btnCfg.btnCallBack=[&](){setShouldExit();} : 
-        btnCfg.btnCallBack=[&](){hide();};
+        switch(btnCfg.btnType){
+        case StartScreenButtonsType::EXIT:
+            btnCfg.btnCallBack=[&](){StartScreen::setShouldExit();};
+            break;
+        case StartScreenButtonsType::START_CHESS:
+            btnCfg.btnCallBack=[&](){_restartGameClb();StartScreen::hide();};
+            break;
+        case StartScreenButtonsType::CONTINUE_CHESS:
+            btnCfg.btnCallBack=[&](){_resumeGameClb(); StartScreen::hide();};
+            break; 
+        case StartScreenButtonsType::CONTINUE_SAVED_CHESS:
+            btnCfg.btnCallBack=[&](){StartScreen::getUserInput();StartScreen::hide();};
+        default:
+            break;
+        }
+
 
         if(EXIT_SUCCESS!=_screenBtns[i].init(btnCfg)){
             std::cerr<<"_screenBtns["<<i<<"].init() failed"<<std::endl;
             return EXIT_FAILURE;
         }
     }
-
-    _backgroundRsrcId=cfg.backgroundRsrcId;
-    _timerId=cfg.timerId;
-
-    _hideGameCallBack=hideGameCallBack;
-    _startGameCallBack=startGameCallBack;
-    _startPlayersTimerCallBack=startPlayersTimerCallBack;
-    _deltaOpacity=DELTA_OPACITY_DECREASE;
 
     StartScreen::activate();
 
@@ -147,6 +175,29 @@ void StartScreen::changeOpacity(int32_t opacity){
     }
 }
 
+void StartScreen::getUserInput(){
+    // NOTE: makes more sense to read user input here, rather than directly inside the button
+    std::cerr<<"Enter a file name of a saved game, in order to load that game: \n";
+    while(true){
+        std::cin>>_fileNameSavedGame;
+        if(_fileNameSavedGame.empty()){
+            std::cerr<<"Error, enter a valid file name: \n";
+            continue;
+        }
+
+        _fileNameSavedGame.append(".txt");
+        std::ifstream file;
+        file.open(_fileNameSavedGame);
+        if(file.is_open()){
+            file.close();
+            break;
+        }
+        std::cerr<<"Error, cannot load game. File: "<<_fileNameSavedGame<<" is not found. Enter an existing file name: \n";
+    }
+    _loadSavedGameClb(_fileNameSavedGame);
+    _fileNameSavedGame.clear();
+}
+
 void StartScreen::onTimeout(int32_t timerId){
     if(timerId!=_timerId){
         std::cerr<<"Error, received unsupported timerId: "<<timerId<<std::endl;
@@ -156,21 +207,16 @@ void StartScreen::onTimeout(int32_t timerId){
     changeOpacity(_deltaOpacity);
 
     if(DELTA_OPACITY_DECREASE==_deltaOpacity){
-
-        if(FULL_OPACITY==_currTotalOpacity){
-            _startGameCallBack();
-        }
-
         if(ZERO_OPACITY==_currTotalOpacity){
             TimerClient::stopTimer(timerId);
-            deactivate();
-            _startPlayersTimerCallBack();            
+            StartScreen::deactivate();
+            _startPlayersTimerClb();            
         }
         return;
     }
 
     if(FULL_OPACITY==_currTotalOpacity){
-        _hideGameCallBack();
+        _hideGameClb();
     }
 
 
@@ -182,7 +228,7 @@ void StartScreen::onTimeout(int32_t timerId){
 void StartScreen::show(){
     TimerClient::startTimer(50,_timerId,TimerType::PULSE);
     _deltaOpacity=DELTA_OPACITY_INCREASE;
-    activate();
+    StartScreen::activate();
 
     while(true){
         changeOpacity(DELTA_OPACITY_DECREASE);
@@ -194,6 +240,18 @@ void StartScreen::show(){
 }
 
 void StartScreen::hide(){
+    const int32_t index=static_cast<const int32_t>(StartScreenButtonsType::CONTINUE_CHESS);
+    if((!_screenBtns[index].isInputUnlocked())){
+        _screenBtns[index].unlockInput(); // if this line is omitted, any game cannot be started
+        if(!_isGameAlreadyStarted){
+            return;
+        }
+    }
+
+    if(!_isGameAlreadyStarted){
+        _isGameAlreadyStarted=true;
+    }
+
     TimerClient::startTimer(50,_timerId,TimerType::PULSE);
     _deltaOpacity=DELTA_OPACITY_DECREASE;
 }

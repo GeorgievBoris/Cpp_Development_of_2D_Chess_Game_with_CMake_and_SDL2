@@ -142,6 +142,14 @@ void GameLogic::onTimeout(int32_t timerId){ // GameLogic::onTimeout() method is 
     std::cerr<<"Error, invalid timerId is provieded for GameLogic"<<std::endl;
 }
 
+void GameLogic::updateTurnCapTimer(const int64_t time){
+    TimerClient::updateTimer(_playerTurnCapTimerId,time);
+    TimerClient::updateTimer(_playerTurnCapTextTimerId,time);
+    if(TimerClient::isActiveTimerId(_blinkTextCastlingTimerId)){
+        TimerClient::updateTimer(_blinkTextCastlingTimerId,time);
+    }
+}
+
 int32_t GameLogic::setInternals() const{
 
     gTimerMgr->calculateTimerRemainingTime(_playerTurnCapTimerId,_playerRemainingTime);

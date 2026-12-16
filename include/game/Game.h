@@ -5,7 +5,7 @@
 #include <cstdint>
 // C++ system headers
 #include <unordered_map>
-#include <functional> // added by me !!!!
+#include <functional>
 // Third-party headers
 // Own headers
 
@@ -35,8 +35,10 @@ public:
     void handleEvent(InputEvent& e);
     void show(); // Game::show() is NOT added by Zhivko
     void hide(); // Game::hide() is NOT added by Zhivko
-    void start(); // Game::start() is NOT added by Zhivko
+    void startGame(); // Game::startGame() is NOT added by Zhivko
     void startPlayersTimer(); // Game::startPlayersTimer() is NOT added by Zhivko
+    void resumeGame(); // Game::resumeGame() is NOT added by Zhivko
+    void loadSavedGame(std::string filename); // Game::loadFile() is NOT added by Zhivko
 private:
     // IMPORTANT write this down: "onGameTurnFinished()" can be called ONLY by someone who has the proxy...
     //... because the proxy has the method as a PUBLIC member!!!!
@@ -45,7 +47,6 @@ private:
     void promotePiece(PieceType pieceType) final;
     void onBoardAnimFinished() final;
     void setWidgetFlip(WidgetFlip flipType) final;
-    void restart(); // Game::restart() is NOT added by Zhivko
 
     void regenerateGameFbo();
 
@@ -61,6 +62,7 @@ private:
     GameEndType getGameEndType() const final; // Game::getGameEndType() method is NOT added by Zhivko
     void regenerateLogFbo(); // Game::regenerateLogFbo() is NOT added by Zhivko
     void showLogFbo(bool isVisible) final; // Game::showLogFbo() is NOT added by Zhivko
+    void setPlayerTurn(const int32_t currPlayerId) final; // Game::setPlayerTurn() is NOT added by Zhivko
 
     // NOTE: think about grouping GameBoardAnimator, WinnerAnimator and PieceAnimator into one Animator classs
     GameBoard _gameBoard;
@@ -80,6 +82,8 @@ private:
     bool _isGameHidden=true; // NOT added by Zhivko
     bool _isPieceMovementActive=false; // NOT added by Zhivko
     GameEndType _gameEndType=GameEndType::NONE; // NOT added by Zhivko
+    std::function<void(std::ifstream&)> _resumeGameClb; //NOT added by Zhivko
+    std::function<void(std::ifstream&)>_resumeLog; // NOT added by Zhivko
 
     // NOTE: write down !!!!
     // Code refactoring means : to distribute functionalities amongst different classes...

@@ -37,8 +37,8 @@ static constexpr auto PROMOTION_BTN_FRAMES=2;
 static constexpr auto PROMOTION_BTN_WIDTH_HEIGHT=104;
 
 namespace{ // namespace is NOT added by Zhivko
-constexpr int32_t START_SCREEN_BUTTONS_FRAMES=2;
-constexpr int32_t START_SCREEN_BUTTONS_WIDTH=318;
+constexpr int32_t START_SCREEN_BUTTONS_FRAMES=4;
+constexpr int32_t START_SCREEN_BUTTONS_WIDTH=315;
 constexpr int32_t START_SCREEN_BUTTONS_HEIGHT=66;
 constexpr int32_t START_SCREEN_BACKGROUND_HEIGHT=WINDOW_HEIGHT; // fix the .png!!!
 constexpr int32_t START_SCREEN_BACKGROUND_WIDTH=WINDOW_WIDTH; // fix the .png!!!
@@ -249,6 +249,7 @@ static void populateGameCfg(GameCfg& cfg){
     cfg.targetsRsrcId=TextureId::TARGETS; // NOT added by Zhivko
     cfg.logScreenRsrcId=TextureId::LOG_SCREEN_BACKGROUND; // NOT added by Zhivko
     cfg.saveGameButtonRsrcId=TextureId::SAVE_GAME_BUTTON; // NOT added by Zhivko
+
 
     cfg.blinkTargetTimerId=TimerId::BLINK_TARGET_TIMER_ID;
     cfg.gameFboRotTimerId=TimerId::GAME_FBO_ROT_TIMER_ID;

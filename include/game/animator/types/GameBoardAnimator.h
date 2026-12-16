@@ -30,6 +30,7 @@ public:
     bool isActive() const;
     void restart();
     int32_t getTargetRotation()const; // this method is NOT added by Zhivko !
+    void resume(const int32_t currPlayer); // this method is NOT added by Zhivko !
 private:
     void onTimeout(int32_t timerId) final;
     void processRotAnim();
